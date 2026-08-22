@@ -36,10 +36,11 @@ Most AI coding sessions fail for predictable reasons: unclear requirements, too 
 /plugin install metis@metis
 ```
 
-Optional companion for iOS app developers:
+Optional companions:
 
 ```bash
-/plugin install ios-qa@metis    # visual QA against the iOS Simulator (bundles the ios-simulator MCP)
+/plugin install ios-qa@metis     # visual QA against the iOS Simulator (bundles the ios-simulator MCP)
+/plugin install herd-loop@metis  # a continuous WRITER/REVIEW/SHIP fleet, paced by a cost governor (needs herdr)
 ```
 
 ### 3) Bootstrap your project
@@ -111,6 +112,21 @@ Install separately with `/plugin install ios-qa@metis`. Bundles the [`ios-simula
 | `/qa-batch [PR…\|--dry-run]` | Iterate open PRs, post visual QA + review comments, auto-label clean ones |
 
 See [`plugins/ios-qa/README.md`](plugins/ios-qa/README.md) for configuration and the User Complaint Filter.
+
+### Continuous fleet (optional `herd-loop@metis` plugin)
+
+Install with `/plugin install herd-loop@metis`. Requires [herdr](https://github.com/chensagi/herdr) — the fleet runs as herdr tabs.
+
+Where `/swarm` is a bounded run that finishes, `herd-loop` is a fleet that keeps going: three long-lived sessions passing work through GitHub label queues, with a cost governor that winds them down against your real Claude quota and brings them back at the reset.
+
+| Command | What it does |
+|---|---|
+| `/herd-loop setup` | Detects your check commands, branch, and vendors; writes `.claude/herd-loop.json`; creates the queue labels; installs the usage meter |
+| `/herd-loop` | Launches WRITER / REVIEW / SHIP, then this session becomes the watcher |
+| `/herd-loop status` | Per-loop state, last heartbeat, queue depths |
+| `/herd-loop down` | Graceful wind-down — waits for each loop's `SAFE_STOP` ack |
+
+See [`plugins/herd-loop/README.md`](plugins/herd-loop/README.md) for the config schema, the budget verdicts, and troubleshooting.
 
 ## Profiles and Capability System
 
@@ -230,12 +246,21 @@ metis/
 │   │   ├── hooks/
 │   │   │   └── hooks.json
 │   │   └── README.md
-│   └── ios-qa/                 # /plugin install ios-qa@metis (optional)
+│   ├── ios-qa/                 # /plugin install ios-qa@metis (optional)
+│   │   ├── .claude-plugin/
+│   │   │   └── plugin.json
+│   │   ├── .mcp.json           # bundles ios-simulator-mcp
+│   │   ├── skills/
+│   │   │   └── <skill>/SKILL.md
+│   │   ├── LICENSE
+│   │   └── README.md
+│   └── herd-loop/              # /plugin install herd-loop@metis (optional, needs herdr)
 │       ├── .claude-plugin/
 │       │   └── plugin.json
-│       ├── .mcp.json           # bundles ios-simulator-mcp
-│       ├── skills/
-│       │   └── <skill>/SKILL.md
+│       ├── skills/herd-loop/
+│       │   ├── SKILL.md        # the console + the CNC watcher routine
+│       │   ├── loops/*.md      # writer / review / ship / ask charters
+│       │   └── tools/*.sh      # setup, launcher, governor, telemetry, merge
 │       ├── LICENSE
 │       └── README.md
 ├── CLAUDE.md
