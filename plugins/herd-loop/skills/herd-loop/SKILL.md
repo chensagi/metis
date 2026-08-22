@@ -193,7 +193,7 @@ while it burns budget unattended. You have exactly two ways to reach a human,
 and only one of them blocks anybody:
 
 - **Fleet-running question → mint it into the ASK queue.** When a loop records a
-  blocker in `state.json` under `awaiting_founder` that you judge genuinely
+  blocker in `state.json` under `awaiting_human` that you judge genuinely
   needs a human, file it with `ask.sh enqueue` (add `--hard-blocker` if nothing
   else can proceed), then run `bash $T/launch.sh ask`, which spawns the session
   only when warranted and reaps it when drained. **You keep ticking.**

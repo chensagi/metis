@@ -59,7 +59,7 @@ dies mid-question, the rewrite must not die with it.
 --comments` or `gh pr view <n> --comments`). Read enough to answer, in your own
 words: *What is this? Where would this person encounter it? What is actually
 being decided? What happens if we do nothing?* If the item came from a loop's
-`awaiting_founder`, ask that loop's pane for context rather than guessing.
+`awaiting_human`, ask that loop's pane for context rather than guessing.
 
 **Step 2 — Write the question.** It must stand completely on its own, for a
 reader who has not seen the issue, the PR, the code, or the conversation.
@@ -68,7 +68,7 @@ reader who has not seen the issue, the PR, the code, or the conversation.
 - **Say where it lives** — which screen, command, or module. People navigate by
   what they actually use.
 - **Say why it is being asked now** and what is blocked on it.
-- **Never cite internal coordinates as if they were meaning.** "Item 6 of #1984",
+- **Never cite internal coordinates as if they were meaning.** "Item 6 of #482",
   "label `agent-task`", "the fail lane" mean nothing on a phone. If a reference
   matters, explain it in the sentence.
 - **No jargon they did not coin.** They know their product vocabulary. They

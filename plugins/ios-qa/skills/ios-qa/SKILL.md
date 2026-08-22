@@ -167,7 +167,7 @@ Things a real user would immediately notice and complain about. If you see ANY o
 | **Giant empty space** | Huge gap in the middle of a screen for no reason |
 | **Scroll doesn't work** | Content continues below the fold but can't be scrolled to |
 | **Inconsistent visual language** | Some rounded, some square; mixed icon styles; different cards |
-| **Wrong numbers** | $0.00 for a real price, 0% change when the market clearly moved |
+| **Wrong numbers** | A total of 0 next to a non-empty list; a percentage that never changes when the underlying data clearly did |
 | **Modal/sheet misposition on iPad** *(iPad mode)* | A modal/sheet renders phone-sized, floating in the center of the iPad screen with huge gutters, or anchored in a way that only makes sense on a phone |
 | **Fixed-width column with huge gutters on iPad** *(iPad mode)* | Content column hardcoded at ~320–400 px in the middle of a 13" iPad screen, most of the screen empty background |
 
@@ -827,7 +827,7 @@ bundle_id = config["bundleId"]
 metro_url = config.get("metroUrl", "http://localhost:8081/status")
 metro_marker = config.get("metroReadyMarker", "packager-status:running")
 
-# Example: "--on-branch fixup/2026-04-24 --screens Market,Portfolio"
+# Example: "--on-branch fix/sheet-layout --screens Home,Settings"
 branch = extract_flag_value($ARGUMENTS, "--on-branch")
 screens_csv = extract_flag_value($ARGUMENTS, "--screens")
 screens = [s.strip() for s in screens_csv.split(",")]
@@ -974,9 +974,9 @@ The mapping lives in your project's `.claude/ios-qa.json`:
 {
   "fileToScreenMap": {
     "src/screens/Home.tsx": "Home",
-    "src/screens/Market.tsx": "Market",
+    "src/screens/Settings.tsx": "Settings",
     "src/components/Card.tsx": "Home",
-    "src/stores/marketStore.ts": "Market"
+    "src/stores/settingsStore.ts": "Settings"
   }
 }
 ```

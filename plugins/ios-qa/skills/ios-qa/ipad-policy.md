@@ -11,7 +11,7 @@ The allow-list lives in your project's `.claude/ios-qa.json`:
 ```json
 {
   "rotationAllowList": [
-    { "screen": "Detail modal", "reflowSurface": "chart WebView" }
+    { "screen": "Media viewer", "reflowSurface": "video player" }
   ]
 }
 ```
@@ -67,19 +67,21 @@ For each allow-list entry:
 4. If the screen actually rotated (`width > height` now), that's Tier 1: **"rotation leaked from locked-portrait screen."** File it as a blocker per Loop Control.
 5. `rotate.sh left` to restore the simulator's requested orientation (the device didn't rotate, but Simulator.app remembers the requested rotation in its own state).
 
-## Worked example (from the app this skill was extracted from)
+## Worked example
 
-A stock-trading app had exactly one rotation-allowed surface: a stock-detail modal containing a chart WebView. One hook (`useLandscapeChart`) owned all `ScreenOrientation.*` calls — `unlockAsync()` on modal mount, `lockAsync(PORTRAIT_UP)` on close. Its config:
+A media-library app with exactly one rotation-allowed surface: a full-screen viewer containing a video player. One hook (`useLandscapeViewer`) owned all `ScreenOrientation.*` calls — `unlockAsync()` on viewer mount, `lockAsync(PORTRAIT_UP)` on close. Its config:
 
 ```json
 {
   "rotationAllowList": [
-    { "screen": "Stock Detail modal", "reflowSurface": "chart WebView" }
+    { "screen": "Media viewer", "reflowSurface": "video player" }
   ]
 }
 ```
 
-The discovery grep returned two files: the hook and its single consumer. The two recurring bug classes the verification catches: (1) the chart WebView keeping its portrait width inside a rotated modal, and (2) the portrait re-lock being dropped on close so the *next* screen rotated freely.
+The discovery grep returned two files: the hook and its single consumer. That is the shape to look for — when orientation calls are scattered across screens instead, the re-lock is almost always inconsistent.
+
+The two recurring bug classes this verification catches: (1) the embedded player keeping its portrait width inside a rotated container, and (2) the portrait re-lock being dropped on close, so the *next* screen rotates freely.
 
 ## One-time setup
 

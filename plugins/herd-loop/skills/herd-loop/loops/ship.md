@@ -131,7 +131,7 @@ the channel entirely.
 
 **If you are ever genuinely hard-blocked** — not a steady-state fact, but "I
 cannot proceed without an answer" — record it in `state.json` under
-`awaiting_founder` (`{header, question, options[]}`), or file it directly with
+`awaiting_human` (`{header, question, options[]}`), or file it directly with
 `<plugin>/tools/ask.sh enqueue --from ship …`. You still never call
 `AskUserQuestion` yourself: it FREEZES the calling session, and a frozen session
 is one that has stopped doing its job while the rest of the fleet keeps

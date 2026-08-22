@@ -134,7 +134,7 @@ Rotate through these via a cursor in `state.json`:
 You never call `AskUserQuestion`. If **you** are hard-blocked on a fleet
 decision only a human can make (a permission you cannot self-authorize, a
 destructive call, an environment you cannot repair) — distinct from a bug you
-found — record it in `state.json` under **`awaiting_founder`**
+found — record it in `state.json` under **`awaiting_human`**
 (`{header, question, options[]}`) and keep reviewing whatever you still can. Or
 file it directly, which never blocks you:
 

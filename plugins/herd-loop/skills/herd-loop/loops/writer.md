@@ -154,7 +154,7 @@ bloated session makes every remaining turn more expensive than the last.
 - **You never call `AskUserQuestion` and never page anyone.** If you are
   hard-blocked on a decision only a human can make — a destructive action, a
   permission you cannot self-authorize, a genuinely ambiguous requirement —
-  record it in `state.json` under **`awaiting_founder`**
+  record it in `state.json` under **`awaiting_human`**
   (`{header, question, options[]}`) and keep working on anything else you can.
   The CNC reads that field and routes it to the ASK channel, which reaches the
   human *without stopping the fleet* and relays the answer back to your pane.

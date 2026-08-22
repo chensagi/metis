@@ -94,7 +94,7 @@ Create `.claude/ios-qa.json` in your project root. The skills read this file at 
 | `taskDir` | no | Directory holding task specs (used by spec mode). Unset, the skill probes `docs/specs`, `specs`, then `.metis/tasks` (legacy). |
 | `smokeScreens` | no | Screens scanned in smoke mode and as a baseline in on-branch mode. |
 | `fileToScreenMap` | no | Maps changed files (or glob-like patterns) to affected screens. Used by PR mode to scope the scan. The more accurate this is, the less work the skill does on each PR. |
-| `projectPitfalls` | no | Free-form list of project-specific code-review checks. Each entry is shown as a checkbox in `qa-batch` review comments. Example: `"No ES5 getters in persisted Zustand stores"`. |
+| `projectPitfalls` | no | Free-form list of project-specific code-review checks. Each entry is shown as a checkbox in `qa-batch` review comments. Example: `"Every user-facing string goes through i18n"`. |
 | `iphoneSimulator` | no | Simulator device name booted on default runs. Default `iPhone 17 Pro Max`. Must match a device in `xcrun simctl list devices`. |
 | `ipadSimulator` | no | Simulator device name booted on `--device ipad` runs. Default `iPad Pro 13-inch (M5)`. |
 | `rotationAllowList` | no | Screens allowed to rotate on iPad, e.g. `[{ "screen": "Detail modal", "reflowSurface": "chart WebView" }]`. Empty = everything locked portrait. See the skill's `ipad-policy.md`. |
