@@ -102,7 +102,7 @@ an uncommitted config is invisible to every one of them.
   "defaultBranch": "main",
   "worktreeRoot": "~/projects",
   "telemetryDir": ".herd-loop/telemetry",
-  "specDir": ".metis/tasks",
+  "specDir": "docs/specs",
 
   "loops": {
     "writer": { "enabled": true, "model": "sonnet", "effort": "high" },

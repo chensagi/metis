@@ -178,12 +178,15 @@ found["checks"] = checks
 found["install"] = install
 
 # --- where the fleet reads work from -------------------------------------
-for candidate in (".metis/tasks", "docs/roadmap", "docs/specs", "specs"):
+# Probe in convention order and fall back to a directory this plugin owns.
+# `.metis/tasks` is probed last and only as a LEGACY path: it belonged to a
+# plugin that no longer exists, so it may still be present in an old repo but
+# nothing creates it any more.
+for candidate in ("docs/specs", "specs", "docs/roadmap", ".metis/tasks"):
     if exists(candidate):
         found["specDir"] = candidate
         break
-found.setdefault("specDir", ".metis/tasks")
-found["metis"] = exists(".metis")
+found.setdefault("specDir", "docs/specs")
 
 # --- vendor CLIs actually installed on this machine -----------------------
 # Only offer what exists. A configured vendor that is not on PATH is a lane the

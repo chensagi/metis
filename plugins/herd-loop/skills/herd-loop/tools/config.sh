@@ -89,13 +89,13 @@ put("HL_DEFAULT_BRANCH", cfg.get("defaultBranch") or "main")
 put("HL_WORKTREE_ROOT", expand(cfg.get("worktreeRoot") or os.path.dirname(root)))
 put("HL_CACHE", expand(cfg.get("cacheDir") or ("~/.cache/herd-loop/" + slug)))
 put("HL_TELEMETRY_DIR", cfg.get("telemetryDir") or ".herd-loop/telemetry")
-put("HL_SPEC_DIR", cfg.get("specDir") or ".metis/tasks")
+put("HL_SPEC_DIR", cfg.get("specDir") or "docs/specs")
 # Optional: a repo-relative file injected into every loop boot prompt. Loops
 # make hundreds of small judgment calls nobody reviews individually, and a
 # shared north star is the cheapest way to keep those calls pointing one way.
 vision = cfg.get("visionFile")
 if vision is None:
-    for candidate in ("docs/VISION.md", "VISION.md", ".metis/VISION.md"):
+    for candidate in ("docs/VISION.md", "VISION.md"):
         if os.path.exists(os.path.join(root, candidate)):
             vision = candidate
             break

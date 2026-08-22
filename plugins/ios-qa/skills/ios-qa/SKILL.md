@@ -59,7 +59,7 @@ Before doing anything else, load the project config. Skills in this plugin are a
 | `metroUrl` | `http://localhost:8081/status` | bundler readiness probe |
 | `metroReadyMarker` | `packager-status:running` | substring to look for in response |
 | `defaultBranch` | `main` | diff scope, rebase target |
-| `taskDir` | `.metis/tasks` | spec lookup |
+| `taskDir` | first of `docs/specs`, `specs`, `.metis/tasks` | spec lookup |
 | `smokeScreens` | `[]` | smoke mode + on-branch baseline |
 | `fileToScreenMap` | `{}` | PR/branch scope mapping |
 | `iphoneSimulator` | `iPhone 17 Pro Max` | device booted on default runs |
@@ -481,7 +481,12 @@ On iPhone runs, omit the *Rotation policy* and *Rotation actual* columns. On iPa
 # 1. Load config (see Configuration section)
 config = load_config()
 bundle_id = config["bundleId"]
-task_dir = config.get("taskDir", ".metis/tasks")
+# No configured taskDir → probe the common spec locations, newest convention
+# first. `.metis/tasks` is kept last for repos set up by the old metis plugin;
+# it is a legacy path, not a default this plugin depends on.
+task_dir = config.get("taskDir") or next(
+    (d for d in ["docs/specs", "specs", ".metis/tasks"] if exists(d)), "docs/specs"
+)
 metro_url = config.get("metroUrl", "http://localhost:8081/status")
 metro_marker = config.get("metroReadyMarker", "packager-status:running")
 
