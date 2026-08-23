@@ -25,7 +25,7 @@ Branch: main (clean)
 
 ```
 Preflight passed. On branch: main
-Cleaned up 1 stale -qa branch: feat-portfolio-expansion-qa
+Cleaned up 1 stale -qa branch: feat-settings-redesign-qa
 ```
 
 ### PHASE 1 output

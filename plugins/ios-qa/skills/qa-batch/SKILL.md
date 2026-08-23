@@ -48,9 +48,9 @@ A free-form list of project-specific checks to surface in the code-review commen
 
 ```json
 "projectPitfalls": [
-  "No ES5 getters in persisted Zustand stores (breaks rehydration)",
-  "Chart code: never fitContent() before setVisibleLogicalRange()",
-  "Persistence uses MMKV, not AsyncStorage"
+  "Every user-facing string goes through i18n — no literals in JSX",
+  "List screens must set keyExtractor; index keys break reordering",
+  "Network calls go through the api/ client, never bare fetch"
 ]
 ```
 

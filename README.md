@@ -1,252 +1,110 @@
 # Metis
 
-![Metis Logo](assets/images/metis-logo.jpg)
+Battle-tested Claude Code plugins.
 
-Cost-aware swarm orchestration for Claude Code.
+Each plugin here installs on its own and stands on its own. There is no shared runtime, no bootstrap step, and no framework to learn — install the one you want and use it.
 
-Metis helps you ship faster with less token waste by combining:
-- structured task workflows,
-- capability-based prompting,
-- parallel execution for larger backlogs,
-- and project-aware learning over time.
+| Plugin | What it does |
+|---|---|
+| [`herd-loop`](plugins/herd-loop) | A continuous dev fleet: three long-lived Claude sessions (WRITER / REVIEW / SHIP) that pass work through GitHub label queues, paced by a cost governor that reads your real Claude quota. Runs inside [herdr](https://github.com/chensagi/herdr). |
+| [`ios-qa`](plugins/ios-qa) | Spec-driven visual QA for iOS apps. Verifies acceptance criteria through the simulator, applies an opinionated User Complaint Filter, and fixes simple issues directly. |
 
-If you want one sentence: **Metis makes AI coding sessions more reliable, cheaper, and easier to scale.**
-
-## Why Metis
-
-Most AI coding sessions fail for predictable reasons: unclear requirements, too much context, and poor task boundaries. Metis solves those directly.
-
-- **Plan before code**: Ask and explore first, then implement.
-- **Right model, right job**: Use Haiku for cheap discovery, Sonnet for coding, Opus for judgment.
-- **Capability subsetting**: Inject only relevant instructions for each task.
-- **Built-in workflows**: `/task`, `/swarm`, `/triage`, `/ship`, `/learn`.
-- **Self-improving setup**: Learns from what worked and suggests upgrades.
-
-## Quick Start
-
-### 1) Add this marketplace
+## Install
 
 ```bash
 /plugin marketplace add chensagi/metis
 ```
 
-### 2) Install Metis
+Then install whichever you need:
 
 ```bash
-/plugin install metis@metis
+/plugin install herd-loop@metis
+/plugin install ios-qa@metis
 ```
 
-Optional companion for iOS app developers:
+## herd-loop
+
+A fleet that keeps going, rather than a run that finishes.
+
+```
+you                                               ▲ quiet by default
+   ▼                                              │
+ WRITER ── PR ──────────► [queue:review] ──► REVIEW
+   ▲                                              │
+   ├──◄── [review:fail] + findings ◄──────────────┤
+   │                                              ▼
+   │                             [review:pass] ──► SHIP ──merge──► main
+   └──◄── [loop:build] orders ◄── SHIP
+```
+
+Nothing coordinating lives in a conversation: queues are GitHub labels, per-loop state is on disk, and each loop keeps its own long-living branch. A cold session with zero context can run `up` and get the whole fleet back.
 
 ```bash
-/plugin install ios-qa@metis    # visual QA against the iOS Simulator (bundles the ios-simulator MCP)
+/herd-loop setup     # detect your check commands, write config, create labels
+/herd-loop           # launch the fleet; this session becomes the watcher
+/herd-loop status    # per-loop state, last heartbeat, queue depths
+/herd-loop down      # graceful wind-down — waits for each loop's SAFE_STOP ack
 ```
 
-### 3) Bootstrap your project
+Requires [herdr](https://github.com/chensagi/herdr), `gh`, and a Claude plan that exposes rate limits in the statusline (that payload is the budget brake). See [`plugins/herd-loop/README.md`](plugins/herd-loop/README.md).
+
+## ios-qa
 
 ```bash
-/install
+/ios-qa 130          # verify a task spec's acceptance criteria on-device
+/ios-qa smoke        # quick pass over your configured screens
+/qa-batch            # iterate open PRs, post QA findings as comments
 ```
 
-`/install` detects your project type, installs a capability profile, and creates a `.metis/` directory with config and state.
+Requires macOS with Xcode, `idb`, and `gh`. Bundles the [`ios-simulator`](https://www.npmjs.com/package/ios-simulator-mcp) MCP server, so there is no separate MCP setup. See [`plugins/ios-qa/README.md`](plugins/ios-qa/README.md).
 
-## First 10 Minutes
+## What happened to the `metis` plugin
 
-1. Run `/help` to see available commands in your current context.
-2. Run `/triage` to audit or organize your backlog.
-3. Run `/task` (or `/task --super-ask`) to execute one task end-to-end.
-4. For parallel work, run `/swarm` in a dedicated session.
-5. When done, run `/ship <branch-name> <commit-message>`.
+This repo used to ship a `metis` plugin — an orchestration framework with `/swarm`, `/task`, `/install`, a capability registry, and profile bundles. **It was removed.** The concept was sound; the implementation was not, and maintaining a framework nobody had validated was costing more than it returned.
 
-## Core Workflow
+If you were using it:
 
-Metis follows a deliberate workflow to reduce rework and cost:
-
-1. **Ask**: clarify requirements and constraints.
-2. **Explore**: inspect local code cheaply (`rg`, `glob`, file reads).
-3. **Research**: fetch docs only when needed.
-4. **Plan**: propose file-level implementation details.
-5. **Execute**: run focused implementation with minimal prompt payload.
-6. **Verify and ship**: test, review, PR, merge.
-
-This sequence is the reason token usage stays predictable.
-
-## Command Guide
-
-### Daily Workflow (consumer projects)
-
-| Command | What it does | Typical cost tier |
-|---|---|---|
-| `/help` | Contextual command guide and status | Free (read-only) |
-| `/install` | Set up or update `.metis/` | Opus |
-| `/migrate` | Import setup from Cursor/Copilot/Windsurf/etc. | Opus |
-| `/task [N] [--super-ask]` | Complete one task with planning and verification | Opus + Sonnet/Haiku |
-| `/swarm [--budget N] [--controlled]` | Parallel execution loop for backlog throughput | Opus + Sonnet/Haiku |
-| `/swarm-tracks [status\|teardown]` | Multi-session parallel dev via git worktrees | Opus |
-| `/triage` | Audit tasks against actual codebase state | Opus + Haiku |
-| `/triage create "title"` | Create a new backlog task | Opus |
-| `/create-tasks` | Interview-driven task generation | Opus |
-| `/learn [--deep]` | Analyze patterns and suggest improvements | Opus + Haiku |
-| `/add-metiskill` | Create custom project skill | Opus |
-| `/ship [branch-name] [commit-message]` | PR creation, CI wait, and merge | Opus |
-
-### Metis Repo Management (for contributors)
-
-| Command | Purpose |
-|---|---|
-| `/add-capability` | Add and register a new capability |
-| `/scaffold-skill` | Scaffold a new core skill |
-| `/validate` | Validate skill/capability conventions |
-| `/release` | Bump version and tag release |
-
-### iOS QA (optional `ios-qa@metis` plugin)
-
-Install separately with `/plugin install ios-qa@metis`. Bundles the [`ios-simulator`](https://www.npmjs.com/package/ios-simulator-mcp) MCP — no extra setup.
-
-| Command | What it does |
-|---|---|
-| `/ios-qa [task-number\|--from-pr N\|smoke\|full]` | Spec-driven visual QA against a running simulator |
-| `/ios-fixer` | Root-cause analyzer + fixer, auto-invoked by `/ios-qa` for escalations |
-| `/qa [PR\|refresh\|exit]` | Lightweight QA session manager — enter / exit / refresh a PR or branch |
-| `/qa-batch [PR…\|--dry-run]` | Iterate open PRs, post visual QA + review comments, auto-label clean ones |
-
-See [`plugins/ios-qa/README.md`](plugins/ios-qa/README.md) for configuration and the User Complaint Filter.
-
-## Profiles and Capability System
-
-Metis installs a profile first, then uses capabilities as reusable instruction modules.
-
-### Available profiles
-
-| Profile | Default capabilities | Auto-detection signal |
-|---|---|---|
-| `react-native-expo` | `typescript`, `react-native`, `expo`, `ios-simulator`, `maestro` (+ optional `zustand`) | Expo + React Native project markers |
-| `typescript-node` | `typescript` | `tsconfig.json` + `package.json` (without Expo markers) |
-| `python-fastapi` | `python` | `pyproject.toml` / `setup.py` / `requirements.txt` / `Pipfile` |
-| `go-service` | `go` | `go.mod` |
-| `metis-dev` | `metis-dev` | Metis plugin repo markers |
-
-### Included capabilities
-
-`typescript`, `react-native`, `expo`, `ios-simulator`, `maestro`, `zustand`, `python`, `go`, `rust`, `metis-dev`
-
-### Why capability subsetting matters
-
-A backend task should not carry mobile UI instructions. A typing-only task should not carry API orchestration rules.
-
-Metis subsets capability instructions per work item, usually reducing prompt payload by **60-80%** while improving answer quality.
-
-## The `.metis/` Directory
-
-All project state lives under `.metis/`.
-
-```text
-.metis/
-├── .gitignore              # Tracks config/capabilities/skills; ignores local runtime state
-├── config.json             # Project settings
-├── capabilities/           # Installed capability markdown files + manifest
-├── skills/                 # Custom project skills
-├── agents.json             # Swarm runtime state (local only)
-├── learnings.json          # Learning history (local only)
-└── tasks/
-    ├── todo/
-    ├── doing/
-    └── done/
+```bash
+git clone https://github.com/chensagi/metis && cd metis
+git checkout v0-metis-core -- plugins/metis-core
 ```
 
-## Architecture
+The tree is preserved at the `v0-metis-core` tag. It is not maintained.
 
-Metis uses a practical 3-layer model:
+Practical consequences:
 
-| Layer | Role | Typical model |
-|---|---|---|
-| **L0: Platform** | Your Claude Code session; orchestrates workflow | Any |
-| **L1: Spine** | Planning, judgment, synthesis | Opus |
-| **L2: Leaves** | Implementation, exploration, retrieval | Sonnet / Haiku / local models |
+- **`/plugin install metis@metis` no longer exists.** The marketplace is still `metis`; no plugin is. That collision is gone on purpose.
+- **Nothing creates `.metis/` any more.** Both remaining plugins used to default their spec lookup there. They now probe `docs/specs`, then `specs`, and fall back to `.metis/tasks` only as a legacy path, so an existing repo keeps working — but point `taskDir` / `specDir` at a real directory and the guessing stops.
 
-Design rule: **Opus decides, leaves execute.**
+## Repository layout
 
-## Cost Model
-
-Metis is optimized for cost-to-outcome, not raw model power.
-
-- **Haiku**: low-cost exploration and diagnostics.
-- **Sonnet**: implementation and code edits.
-- **Opus**: planning, arbitration, and high-leverage decisions.
-- **Budget controls**: use `/swarm --budget N` to cap spend.
-- **Smaller prompts**: capability subsetting + file-scoped plans.
-
-## Typical Usage Patterns
-
-### Single task, high confidence
-
-```text
-/help
-/task
-/ship fix-auth "Fix auth session refresh"
 ```
-
-### Ambiguous or risky task
-
-```text
-/task --super-ask
-```
-
-Use this when requirements are unclear or edge cases matter.
-
-### Backlog throughput mode
-
-```text
-/swarm --budget 10
-```
-
-Run this in a dedicated session for continuous processing.
-
-### Migration from another orchestrator
-
-```text
-/migrate
-```
-
-Supports migration from Cursor, GitHub Copilot, Windsurf, Aider, Continue, Roo Code, and Cline setups, otherwise - just tell your metis. 
-
-## Repository Layout
-
-```text
 metis/
 ├── .claude-plugin/
-│   └── marketplace.json        # declares both plugins below
+│   └── marketplace.json        # the marketplace manifest
 ├── plugins/
-│   ├── metis-core/             # /plugin install metis@metis
-│   │   ├── .claude-plugin/
-│   │   │   └── plugin.json
-│   │   ├── capabilities/
-│   │   │   ├── registry.json
-│   │   │   └── <capability>/capability.md
-│   │   ├── profiles/
-│   │   │   └── *.json
-│   │   ├── skills/
-│   │   │   └── <skill>/SKILL.md
-│   │   ├── hooks/
-│   │   │   └── hooks.json
+│   ├── herd-loop/
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── skills/herd-loop/
+│   │   │   ├── SKILL.md        # the console + the watcher routine
+│   │   │   ├── loops/*.md      # writer / review / ship / ask charters
+│   │   │   └── tools/*.sh      # setup, launcher, governor, telemetry, merge
 │   │   └── README.md
-│   └── ios-qa/                 # /plugin install ios-qa@metis (optional)
-│       ├── .claude-plugin/
-│       │   └── plugin.json
+│   └── ios-qa/
+│       ├── .claude-plugin/plugin.json
 │       ├── .mcp.json           # bundles ios-simulator-mcp
-│       ├── skills/
-│       │   └── <skill>/SKILL.md
-│       ├── LICENSE
+│       ├── skills/<skill>/SKILL.md
 │       └── README.md
-├── CLAUDE.md
+├── CLAUDE.md                   # conventions for working in this repo
 └── README.md
 ```
 
 ## Contributing
 
-For architecture and development conventions, see `CLAUDE.md`.
+The bar for a plugin living here is that it has done real work on a real project. A plugin that has only been designed does not belong yet — that is the mistake this repo is recovering from.
 
-Community contributions are welcome, especially:
-- new capabilities,
-- skill improvements,
-- and profile detection refinements.
+Conventions are in [`CLAUDE.md`](CLAUDE.md). Every plugin is self-contained: it owns its config file, its defaults, and its documentation, and it never assumes another plugin is installed.
+
+## License
+
+MIT

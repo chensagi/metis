@@ -1,14 +1,14 @@
 {
   "name": "metis",
-  "description": "Cost-effective swarm orchestration for Claude Code. Parallel task execution, budget tracking, and intelligent triage across any project.",
+  "description": "Battle-tested Claude Code plugins. Each one installs independently and stands on its own — there is no shared runtime and nothing to bootstrap.",
   "owner": {
     "name": "chensagi"
   },
   "plugins": [
     {
-      "name": "metis",
-      "source": "./plugins/metis-core",
-      "description": "Generic swarm orchestration — parallel task execution with automatic dependency management, budget tracking, and codebase-aware triage."
+      "name": "herd-loop",
+      "source": "./plugins/herd-loop",
+      "description": "A continuous dev fleet for any repo: three long-lived Claude sessions (WRITER / REVIEW / SHIP) pass work through GitHub label queues while a cost governor paces them against your Claude quota. Runs inside herdr. Includes an on-demand ASK channel so the fleet can reach you without ever blocking itself."
     },
     {
       "name": "ios-qa",

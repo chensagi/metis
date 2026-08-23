@@ -1,0 +1,9 @@
+{
+  "name": "herd-loop",
+  "description": "A continuous dev fleet for any repo: three long-lived Claude sessions (WRITER / REVIEW / SHIP) pass work through GitHub label queues while a cost governor paces them against your Claude quota. Runs inside herdr. Includes an on-demand ASK channel so the fleet can reach you without ever blocking itself.",
+  "version": "0.1.0",
+  "author": {
+    "name": "chensagi"
+  },
+  "license": "MIT"
+}

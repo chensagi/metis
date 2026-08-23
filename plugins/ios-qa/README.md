@@ -48,7 +48,7 @@ If you'd rather wire your own server, override the name `ios-simulator` in your 
 - **cwebp** (optional, `brew install webp`) — for AI-optimized WebP evidence compression. Without it, the skill automatically falls back to JPEG via `sips` (ships with macOS).
 - **Accessibility permission** (iPad mode only) — `rotate.sh` drives Simulator.app rotation via `osascript`; grant the terminal/app running Claude Code Accessibility permission once at System Settings → Privacy & Security → Accessibility.
 - A bundler that supports hot reload (Metro/Expo, or your equivalent) running locally on the URL you configure
-- The Metis plugin / `.metis/tasks/` directory if you want spec mode (`/ios-qa <task-number>`)
+- A directory of numbered task specs if you want spec mode (`/ios-qa <task-number>`). Point `taskDir` at it; with nothing configured the skill probes `docs/specs`, `specs`, then `.metis/tasks`.
 
 ## Install
 
@@ -68,7 +68,7 @@ Create `.claude/ios-qa.json` in your project root. The skills read this file at 
   "metroUrl": "http://localhost:8081/status",
   "metroReadyMarker": "packager-status:running",
   "defaultBranch": "main",
-  "taskDir": ".metis/tasks",
+  "taskDir": "docs/specs",
   "smokeScreens": ["Home", "Profile", "Settings"],
   "fileToScreenMap": {
     "src/screens/Home.tsx": "Home",
@@ -91,10 +91,10 @@ Create `.claude/ios-qa.json` in your project root. The skills read this file at 
 | `metroUrl` | no | URL polled to check the bundler is up. Default `http://localhost:8081/status`. |
 | `metroReadyMarker` | no | Substring that must appear in the bundler's response to consider it ready. Default `packager-status:running`. Set to `""` if any 200 response means ready. |
 | `defaultBranch` | no | Base branch used for diff scope and rebase. Default `main`. |
-| `taskDir` | no | Directory holding task specs (used by spec mode). Default `.metis/tasks`. |
+| `taskDir` | no | Directory holding task specs (used by spec mode). Unset, the skill probes `docs/specs`, `specs`, then `.metis/tasks` (legacy). |
 | `smokeScreens` | no | Screens scanned in smoke mode and as a baseline in on-branch mode. |
 | `fileToScreenMap` | no | Maps changed files (or glob-like patterns) to affected screens. Used by PR mode to scope the scan. The more accurate this is, the less work the skill does on each PR. |
-| `projectPitfalls` | no | Free-form list of project-specific code-review checks. Each entry is shown as a checkbox in `qa-batch` review comments. Example: `"No ES5 getters in persisted Zustand stores"`. |
+| `projectPitfalls` | no | Free-form list of project-specific code-review checks. Each entry is shown as a checkbox in `qa-batch` review comments. Example: `"Every user-facing string goes through i18n"`. |
 | `iphoneSimulator` | no | Simulator device name booted on default runs. Default `iPhone 17 Pro Max`. Must match a device in `xcrun simctl list devices`. |
 | `ipadSimulator` | no | Simulator device name booted on `--device ipad` runs. Default `iPad Pro 13-inch (M5)`. |
 | `rotationAllowList` | no | Screens allowed to rotate on iPad, e.g. `[{ "screen": "Detail modal", "reflowSurface": "chart WebView" }]`. Empty = everything locked portrait. See the skill's `ipad-policy.md`. |
@@ -120,7 +120,7 @@ IOS_QA_DEFAULT_BRANCH=main
 /ios-qa 130
 ```
 
-Reads `.metis/tasks/done/130-*.md`, parses the acceptance-criteria checklist, navigates the simulator, and writes a pass/fail matrix.
+Reads `<taskDir>/done/130-*.md`, parses the acceptance-criteria checklist, navigates the simulator, and writes a pass/fail matrix.
 
 ### General scan
 
