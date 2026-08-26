@@ -1,5 +1,7 @@
 # Metis
 
+![Metis Logo](assets/images/metis-logo.jpg)
+
 A plugin store for Claude Code. Each plugin installs on its own, owns its own config, and assumes nothing else is present.
 
 | Plugin | What it does |
