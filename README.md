@@ -1,109 +1,180 @@
 # Metis
 
-Battle-tested Claude Code plugins.
-
-Each plugin here installs on its own and stands on its own. There is no shared runtime, no bootstrap step, and no framework to learn — install the one you want and use it.
+A plugin store for Claude Code. Each plugin installs on its own, owns its own config, and assumes nothing else is present.
 
 | Plugin | What it does |
 |---|---|
-| [`herd-loop`](plugins/herd-loop) | A continuous dev fleet: three long-lived Claude sessions (WRITER / REVIEW / SHIP) that pass work through GitHub label queues, paced by a cost governor that reads your real Claude quota. Runs inside [herdr](https://github.com/chensagi/herdr). |
-| [`ios-qa`](plugins/ios-qa) | Spec-driven visual QA for iOS apps. Verifies acceptance criteria through the simulator, applies an opinionated User Complaint Filter, and fixes simple issues directly. |
-
-## Install
+| **[`herd-loop`](plugins/herd-loop)** | Runs your repo continuously. Three long-lived Claude sessions ship, review and merge work through GitHub label queues, supervised by a watcher that paces them against your real Claude quota — and pages your phone when it needs you. |
+| **[`ios-qa`](plugins/ios-qa)** | Spec-driven visual QA for iOS apps. Verifies acceptance criteria on-device, applies an opinionated User Complaint Filter, and fixes what it can. |
 
 ```bash
 /plugin marketplace add chensagi/metis
-```
-
-Then install whichever you need:
-
-```bash
 /plugin install herd-loop@metis
 /plugin install ios-qa@metis
 ```
 
-## herd-loop
+---
 
-A fleet that keeps going, rather than a run that finishes.
+# herd-loop
+
+Most agent tooling gives you a run that finishes. This gives you a **fleet that keeps going** — through context compaction, session expiry, a closed laptop, and a budget ceiling.
 
 ```
-you                                               ▲ quiet by default
-   ▼                                              │
- WRITER ── PR ──────────► [queue:review] ──► REVIEW
-   ▲                                              │
-   ├──◄── [review:fail] + findings ◄──────────────┤
-   │                                              ▼
-   │                             [review:pass] ──► SHIP ──merge──► main
-   └──◄── [loop:build] orders ◄── SHIP
+you (any tab · or your phone over Remote Control)
+   │  instructions + specs                             ▲ quiet by default —
+   ▼                                                   │  silence means healthy
+ WRITER ── PR ──────────────► [queue:review] ──► REVIEW
+   ▲   (your own non-draft PRs                         │  checks · review lenses
+   │    enter the same queue)                          │  · Playwright on the app
+   ├──◄── [review:fail] + findings ◄───────────────────┤
+   │                                                   ▼
+   │                                  [review:pass] ──► SHIP ──merge──► main
+   └──◄── [loop:build] work orders ◄── SHIP                    │
+          (cut from your specs, findings,                      ▼
+           and the open issue backlog)         REVIEW is never dark: it exercises
+                                               the project whenever the queue empties
 ```
 
-Nothing coordinating lives in a conversation: queues are GitHub labels, per-loop state is on disk, and each loop keeps its own long-living branch. A cold session with zero context can run `up` and get the whole fleet back.
+**Nothing coordinating lives in a conversation.** Queues are GitHub labels, per-loop state is on disk, each loop keeps its own long-living branch. A cold session with zero prior context can run `up` and get the entire fleet back.
+
+## The four sessions
+
+| | Owns | Never |
+|---|---|---|
+| **WRITER** | All writing — code, tests, docs, content. Owns each PR until it passes: fixes, rebases, re-queues. One consolidated PR per 1–5h of real work. | Merges |
+| **REVIEW** | The quality gate. Runs your checks for real, fans out review lenses, drives the app in a browser, files pass/fail + findings. | Fixes code, merges |
+| **SHIP** | The only merger. Gates passing PRs, cuts specs and the backlog into work orders, triages findings, audits the fleet. | Feature work |
+| **ASK** | Not a standing loop. Spawned on demand when questions pile up or something hard-blocks — it *authors* each question, then holds it open on your phone. | Originate anything |
+
+## The work ladder
+
+A loop is idle only when **every** rung is empty:
+
+```
+review:fail  →  queue:review  →  loop:build  →  issue backlog  →  findings  →  maintenance floor
+```
+
+When the ladder runs dry, REVIEW starts exercising the project and filing findings — which become SHIP's work orders, which become WRITER's next PR. **The fleet feeds itself** when you haven't fed it a spec.
+
+## Lanes
+
+Each loop runs strictly ordered lanes, so it always knows what to do next.
+
+**SHIP** — merge lane (gate + merge, oldest first) → work-order lane (only while open orders < 2, the backpressure that stops runaway planning) → triage lane (cluster findings, park real decisions) → steward lane (prune branches, audit whether loops actually delegate).
+
+**REVIEW** — the review pass (checks → lenses → browser → one verdict transaction), then the **exploratory lane** when the queue empties: run the project, hunt flaky tests, feed bad input, audit dependencies, find dead code.
+
+**WRITER** — your direct instructions → failed PRs → unlabeled PRs → work orders → the maintenance floor.
+
+**The browser lane.** When `setup` detects a web framework it wires REVIEW to drive your app through **Playwright** — snapshot before and after the change path, watch the console, attach screenshots to the verdict. That's the difference between reviewing a diff and reviewing what a user will see.
+
+## Steering it
+
+- **Type into any loop's tab.** Your input is priority zero for that loop; it preempts at the next safe point.
+- **Remote Control puts a pane on your phone.** Run `/remote-control` in it and open the session URL it prints — then you can steer the fleet, or answer its questions, from anywhere. The launcher does this for you on the ASK pane, so questions reach your phone without setup; you just attach a device once.
+
+  Use the **full `/remote-control`**, not the `/rc` alias — the alias trips slash-command autocomplete, so Enter picks a menu item instead of submitting. The launcher learned that the hard way.
+
+## The CNC — what watches the fleet
+
+Launching makes your session the **CNC**: a light watcher on a cron tick, not a babysitter. Every tick it reads queue depths, checks each loop is alive, runs the cost governor, refreshes vendor routing, and spawns ASK only if the question queue warrants it. Every few ticks it runs a deeper audit — is each loop actually delegating? Shipping or idling? Over its context band?
+
+Its main lever is **coaching a loop directly**, not interrupting you. It also catches two failure modes `status` cannot:
+
+- **A loop that parked itself** — wrote its own stop-ack and is waiting for a replacement nobody created. `status` calls it RUNNING while its queue quietly freezes. Auto-rotated.
+- **A wedged session** — live pane, stale heartbeat, no wakeup armed. Reported, never force-closed by default, because the remedy discards whatever was mid-turn.
+
+**The CNC never blocks itself.** `AskUserQuestion` freezes the session that calls it, so a watcher that asks you something goes blind while the fleet keeps spending. Instead questions go to a file queue that a disposable ASK session drains.
+
+## The cost governor
+
+The one thing standing between an unattended fleet and your weekly quota. It reads Anthropic's own rate-limit numbers out of the Claude Code statusline, and every tick returns a verdict the CNC must obey:
+
+| Verdict | Meaning | Self-heals? |
+|---|---|---|
+| `OK` | keep going | — |
+| `WIND-DOWN (pacing)` | 5-hour window past its gate | **yes** — comes back at the reset, you are never told |
+| `WIND-DOWN (halt)` | weekly grew past the fleet's envelope | no |
+| `WIND-DOWN (weekly-halt)` | weekly-absolute past its ceiling | no — weekly reset |
+| `WIND-DOWN (ci-halt)` | CI minutes past their ceiling | no — CI resets monthly |
+| `UNKNOWN` | meter unreadable — hold, never auto-re-up | — |
+
+Every wind-down is a **graceful handshake**, never a kill: the launcher relays the order and waits for each loop to park its work, push its telemetry and touch an ack file. No ack, no close.
+
+**An unreadable meter never gates, but is always reported.** A missing meter isn't evidence of overspend — so it won't stop the fleet — but the governor prints `UNMETERED (n): …` and files a question naming exactly what is now unmetered and what that costs. The alternative is the quiet failure: a key expires, the meter reads "unknown", and the fleet spends against a ceiling nobody is measuring.
+
+## Vendor-first delegation
+
+Vendor CLIs (`codex`, `grok`, and friends) run on **their own quota**. Every task routed to one spares the shared Claude pool all three loops live on. Loops stay meter-blind — the CNC writes a routing verdict each tick and loops obey it, falling back to Claude subagents only when a vendor is tapped or unavailable. `vendors.sh` is your one-line switch for who's allowed, as a quarantine with an expiry so a forgotten policy heals itself.
+
+## What you hear, and when
+
+Quiet by default. Two voices reach you and neither freezes the watcher:
+
+- **ASK** holds a question on your phone *while the fleet keeps running*. It researches the issue first and rewrites it into something answerable by someone who has read none of the context — with real options, not "Build it / Defer / Won't fix".
+- **The CNC** speaks only *after winding the fleet down*, for a genuine stop.
+
+A full queue, a backlog, a PR that won't merge, a bug REVIEW found — none of those interrupt you. You pull them with `status`. A channel that reports everything is a channel you learn to ignore.
+
+## Using it
 
 ```bash
-/herd-loop setup     # detect your check commands, write config, create labels
-/herd-loop           # launch the fleet; this session becomes the watcher
+/herd-loop setup     # detect your checks, branch and vendors; write config; create labels
+/herd-loop           # launch the fleet; this session becomes the CNC
 /herd-loop status    # per-loop state, last heartbeat, queue depths
-/herd-loop down      # graceful wind-down — waits for each loop's SAFE_STOP ack
+/herd-loop down      # graceful wind-down, waits for every loop's ack
+/herd-loop retro     # read back the committed telemetry
 ```
 
-Requires [herdr](https://github.com/chensagi/herdr), `gh`, and a Claude plan that exposes rate limits in the statusline (that payload is the budget brake). See [`plugins/herd-loop/README.md`](plugins/herd-loop/README.md).
+`setup` is a conversation, not a form — it detects your package manager, check commands, default branch and installed vendor CLIs, confirms the parts where a wrong guess costs real work, then writes `.claude/herd-loop.json`. Its `doctor` fails closed: anything it can't verify is reported as not-ready, because three sessions running unattended against a broken gate is the failure worth preventing.
 
-## ios-qa
+**Requires** [herdr](https://github.com/chensagi/herdr) (the fleet runs as herdr tabs), `gh`, and a Claude plan that exposes rate limits in the statusline — that payload *is* the budget brake. Full configuration, budget tuning and troubleshooting: [`plugins/herd-loop/README.md`](plugins/herd-loop/README.md).
+
+---
+
+# ios-qa
+
+Verifies what a user will actually see, on a real simulator.
 
 ```bash
-/ios-qa 130          # verify a task spec's acceptance criteria on-device
-/ios-qa smoke        # quick pass over your configured screens
-/qa-batch            # iterate open PRs, post QA findings as comments
+/ios-qa 130                  # verify a task spec's acceptance criteria on-device
+/ios-qa --from-pr 42         # scope the scan to what a PR changed
+/ios-qa smoke                # quick pass over your configured screens
+/qa 42                       # enter/exit/refresh a PR QA session, stash-safe
+/qa-batch                    # iterate open PRs, post findings, auto-label clean ones
+/ios-fixer                   # root-cause analyzer, called on escalation
 ```
 
-Requires macOS with Xcode, `idb`, and `gh`. Bundles the [`ios-simulator`](https://www.npmjs.com/package/ios-simulator-mcp) MCP server, so there is no separate MCP setup. See [`plugins/ios-qa/README.md`](plugins/ios-qa/README.md).
+It reads your spec, drives the app, and applies a **User Complaint Filter** — the things a real person would notice and complain about, not what a linter flags. Findings come back tiered, with screenshot evidence, and simple issues get fixed directly. iPad mode adds rotation and reflow checks against an explicit allow-list.
 
-## What happened to the `metis` plugin
+**Requires** macOS with Xcode, `idb`, and `gh`. Bundles the [`ios-simulator`](https://www.npmjs.com/package/ios-simulator-mcp) MCP server, so there's no separate MCP setup. Configuration: [`plugins/ios-qa/README.md`](plugins/ios-qa/README.md).
 
-This repo used to ship a `metis` plugin — an orchestration framework with `/swarm`, `/task`, `/install`, a capability registry, and profile bundles. **It was removed.** The concept was sound; the implementation was not, and maintaining a framework nobody had validated was costing more than it returned.
-
-If you were using it:
-
-```bash
-git clone https://github.com/chensagi/metis && cd metis
-git checkout v0-metis-core -- plugins/metis-core
-```
-
-The tree is preserved at the `v0-metis-core` tag. It is not maintained.
-
-Practical consequences:
-
-- **`/plugin install metis@metis` no longer exists.** The marketplace is still `metis`; no plugin is. That collision is gone on purpose.
-- **Nothing creates `.metis/` any more.** Both remaining plugins used to default their spec lookup there. They now probe `docs/specs`, then `specs`, and fall back to `.metis/tasks` only as a legacy path, so an existing repo keeps working — but point `taskDir` / `specDir` at a real directory and the guessing stops.
+---
 
 ## Repository layout
 
 ```
 metis/
-├── .claude-plugin/
-│   └── marketplace.json        # the marketplace manifest
+├── .claude-plugin/marketplace.json
 ├── plugins/
 │   ├── herd-loop/
-│   │   ├── .claude-plugin/plugin.json
-│   │   ├── skills/herd-loop/
-│   │   │   ├── SKILL.md        # the console + the watcher routine
-│   │   │   ├── loops/*.md      # writer / review / ship / ask charters
-│   │   │   └── tools/*.sh      # setup, launcher, governor, telemetry, merge
-│   │   └── README.md
+│   │   └── skills/herd-loop/
+│   │       ├── SKILL.md        # the console + the CNC routine
+│   │       ├── loops/*.md      # writer / review / ship / ask charters
+│   │       └── tools/*.sh      # setup, launcher, governor, telemetry, merge
 │   └── ios-qa/
-│       ├── .claude-plugin/plugin.json
 │       ├── .mcp.json           # bundles ios-simulator-mcp
-│       ├── skills/<skill>/SKILL.md
-│       └── README.md
-├── CLAUDE.md                   # conventions for working in this repo
+│       └── skills/<skill>/SKILL.md
+├── docs/
+├── CLAUDE.md
 └── README.md
 ```
 
 ## Contributing
 
-The bar for a plugin living here is that it has done real work on a real project. A plugin that has only been designed does not belong yet — that is the mistake this repo is recovering from.
+The bar for living here is that a plugin has done real work on a real project. Conventions are in [`CLAUDE.md`](CLAUDE.md). Every plugin is self-contained — it owns its config, its defaults and its docs, and never assumes another plugin is installed.
 
-Conventions are in [`CLAUDE.md`](CLAUDE.md). Every plugin is self-contained: it owns its config file, its defaults, and its documentation, and it never assumes another plugin is installed.
+This repo used to ship a `metis` orchestration plugin; it was removed in v1 — see [`docs/metis-core.md`](docs/metis-core.md).
 
 ## License
 
