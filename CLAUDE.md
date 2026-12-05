@@ -10,6 +10,7 @@ shared runtime here, and nothing in this repo is a platform for anything else.
 |---|---|
 | `plugins/herd-loop` | A continuous WRITER / REVIEW / SHIP fleet, run inside herdr, paced by a cost governor |
 | `plugins/ios-qa` | Spec-driven visual QA through the iOS Simulator |
+| `plugins/add-smackintosh-pack` | Makes Smackintosh sound packs, with GIFs, and sends them to its pack store (on a branch until it has run) |
 
 A `metis` plugin used to live here too — an orchestration framework with
 `/swarm`, `/task`, a capability registry and profile bundles. It was removed;

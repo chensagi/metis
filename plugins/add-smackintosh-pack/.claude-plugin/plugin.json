@@ -1,0 +1,9 @@
+{
+  "name": "add-smackintosh-pack",
+  "description": "Make sound packs for Smackintosh, the meme soundboard for Mac: find or record sounds, add a GIF to each, and send a pack to the in-app pack store for everyone.",
+  "version": "0.1.0",
+  "author": {
+    "name": "chensagi"
+  },
+  "license": "MIT"
+}
