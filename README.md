@@ -8,11 +8,13 @@ A plugin store for Claude Code. Each plugin installs on its own, owns its own co
 |---|---|
 | **[`herd-loop`](plugins/herd-loop)** | Runs your repo continuously. Three long-lived Claude sessions ship, review and merge work through GitHub label queues, supervised by a watcher that paces them against your real Claude quota — and pages your phone when it needs you. |
 | **[`ios-qa`](plugins/ios-qa)** | Spec-driven visual QA for iOS apps. Verifies acceptance criteria on-device, applies an opinionated User Complaint Filter, and fixes what it can. |
+| **[`add-smackintosh-pack`](plugins/add-smackintosh-pack)** | Makes sound packs for Smackintosh, the meme soundboard for Mac: finds or uses your sounds, adds a GIF to each, and sends a pack to the in-app pack store. |
 
 ```bash
 /plugin marketplace add chensagi/metis
 /plugin install herd-loop@metis
 /plugin install ios-qa@metis
+/plugin install add-smackintosh-pack@metis
 ```
 
 ---
@@ -181,3 +183,9 @@ This repo used to ship a `metis` orchestration plugin; it was removed in v1 — 
 ## License
 
 MIT
+
+---
+
+# add-smackintosh-pack
+
+Makes sound packs for Smackintosh, the meme soundboard for Mac. Ask in plain words ("make me a SpongeBob pack with a GIF on each sound", "put my cat recordings in the pack store") and Claude finds or uses the sounds, adds a GIF to each, and sets the pack up, using only tools every Mac has. A pack for the store gets a license note for every file and a pull request, after you say yes. Details: [plugins/add-smackintosh-pack](plugins/add-smackintosh-pack).
